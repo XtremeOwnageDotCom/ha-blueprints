@@ -1,0 +1,283 @@
+blueprint:
+  name: "Zooz ZEN35 Scene Controller - bind buttons to lights"
+  author: Eric (adapted from gregmac's ZEN32 blueprint)
+  homeassistant: { min_version: 2024.10.0 }
+  domain: automation
+  source_url: https://github.com/XtremeOwnageDotCom/ha-blueprints/blob/main/blueprints/automation/zooz_zen35_scene_controller.yaml
+  description: >
+    Bind each scene button on a Zooz ZEN35 to one or more lights or switches.
+    A single press toggles the bound entities: if any of them are on, all turn
+    off; otherwise all turn on.
+ 
+ 
+    Buttons 1-4 have their own LED. When lights are bound to one of those buttons,
+    its LED mirrors them: the "on" color when any bound light is on, the "off"
+    color (or dark) when they are all off. Scenes 5 and 6 are the dimmer paddle,
+    whose LED belongs to the local load, so they only toggle.
+ 
+ 
+    Every button also has optional custom actions for 2x, 3x, hold and release,
+    plus an extra 1x action that runs after the toggle.
+ 
+  input:
+    device_id:
+      name: Scene controller
+      description: The ZEN35 to listen to.
+      selector:
+        device:
+          filter:
+            - integration: zwave_js
+              manufacturer: Zooz
+              model: ZEN35
+ 
+    led_colors:
+      name: LED colors
+      icon: mdi:led-on
+      collapsed: false
+      input:
+        on_color:
+          name: LED color when the bound light is on
+          default: '0'
+          selector:
+            select:
+              mode: dropdown
+              options:
+                - { label: 'Off (dark)', value: '-1' }
+                - { label: White,   value: '0' }
+                - { label: Blue,    value: '1' }
+                - { label: Green,   value: '2' }
+                - { label: Red,     value: '3' }
+                - { label: Magenta, value: '4' }
+                - { label: Yellow,  value: '5' }
+                - { label: Cyan,    value: '6' }
+        off_color:
+          name: LED color when the bound light is off
+          default: '-1'
+          selector:
+            select:
+              mode: dropdown
+              options:
+                - { label: 'Off (dark)', value: '-1' }
+                - { label: White,   value: '0' }
+                - { label: Blue,    value: '1' }
+                - { label: Green,   value: '2' }
+                - { label: Red,     value: '3' }
+                - { label: Magenta, value: '4' }
+                - { label: Yellow,  value: '5' }
+                - { label: Cyan,    value: '6' }
+ 
+    scene_1:
+      name: Scene 1
+      icon: mdi:numeric-1-box
+      collapsed: false
+      input:
+        light_1:   { name: "Scene 1: toggle these lights", default: [], selector: { entity: { multiple: true, filter: [{ domain: [light, switch] }] } } }
+        button_1_1x:      { name: "Scene 1: extra 1x action", default: [], selector: { action: {} } }
+        button_1_2x:      { name: "Scene 1: 2x action",       default: [], selector: { action: {} } }
+        button_1_3x:      { name: "Scene 1: 3x action",       default: [], selector: { action: {} } }
+        button_1_hold:    { name: "Scene 1: hold action",     default: [], selector: { action: {} } }
+        button_1_release: { name: "Scene 1: release action",  default: [], selector: { action: {} } }
+ 
+    scene_2:
+      name: Scene 2
+      icon: mdi:numeric-2-box
+      collapsed: false
+      input:
+        light_2:   { name: "Scene 2: toggle these lights", default: [], selector: { entity: { multiple: true, filter: [{ domain: [light, switch] }] } } }
+        button_2_1x:      { name: "Scene 2: extra 1x action", default: [], selector: { action: {} } }
+        button_2_2x:      { name: "Scene 2: 2x action",       default: [], selector: { action: {} } }
+        button_2_3x:      { name: "Scene 2: 3x action",       default: [], selector: { action: {} } }
+        button_2_hold:    { name: "Scene 2: hold action",     default: [], selector: { action: {} } }
+        button_2_release: { name: "Scene 2: release action",  default: [], selector: { action: {} } }
+ 
+    scene_3:
+      name: Scene 3
+      icon: mdi:numeric-3-box
+      collapsed: false
+      input:
+        light_3:   { name: "Scene 3: toggle these lights", default: [], selector: { entity: { multiple: true, filter: [{ domain: [light, switch] }] } } }
+        button_3_1x:      { name: "Scene 3: extra 1x action", default: [], selector: { action: {} } }
+        button_3_2x:      { name: "Scene 3: 2x action",       default: [], selector: { action: {} } }
+        button_3_3x:      { name: "Scene 3: 3x action",       default: [], selector: { action: {} } }
+        button_3_hold:    { name: "Scene 3: hold action",     default: [], selector: { action: {} } }
+        button_3_release: { name: "Scene 3: release action",  default: [], selector: { action: {} } }
+ 
+    scene_4:
+      name: Scene 4
+      icon: mdi:numeric-4-box
+      collapsed: false
+      input:
+        light_4:   { name: "Scene 4: toggle these lights", default: [], selector: { entity: { multiple: true, filter: [{ domain: [light, switch] }] } } }
+        button_4_1x:      { name: "Scene 4: extra 1x action", default: [], selector: { action: {} } }
+        button_4_2x:      { name: "Scene 4: 2x action",       default: [], selector: { action: {} } }
+        button_4_3x:      { name: "Scene 4: 3x action",       default: [], selector: { action: {} } }
+        button_4_hold:    { name: "Scene 4: hold action",     default: [], selector: { action: {} } }
+        button_4_release: { name: "Scene 4: release action",  default: [], selector: { action: {} } }
+ 
+    scene_5:
+      name: Scene 5 (dimmer paddle up)
+      icon: mdi:numeric-5-box
+      collapsed: false
+      input:
+        light_5:   { name: "Scene 5: toggle these lights", default: [], selector: { entity: { multiple: true, filter: [{ domain: [light, switch] }] } } }
+        button_5_1x:      { name: "Scene 5: extra 1x action", default: [], selector: { action: {} } }
+        button_5_2x:      { name: "Scene 5: 2x action",       default: [], selector: { action: {} } }
+        button_5_3x:      { name: "Scene 5: 3x action",       default: [], selector: { action: {} } }
+        button_5_hold:    { name: "Scene 5: hold action",     default: [], selector: { action: {} } }
+        button_5_release: { name: "Scene 5: release action",  default: [], selector: { action: {} } }
+ 
+    scene_6:
+      name: Scene 6 (dimmer paddle down)
+      icon: mdi:numeric-6-box
+      collapsed: false
+      input:
+        light_6:   { name: "Scene 6: toggle these lights", default: [], selector: { entity: { multiple: true, filter: [{ domain: [light, switch] }] } } }
+        button_6_1x:      { name: "Scene 6: extra 1x action", default: [], selector: { action: {} } }
+        button_6_2x:      { name: "Scene 6: 2x action",       default: [], selector: { action: {} } }
+        button_6_3x:      { name: "Scene 6: 3x action",       default: [], selector: { action: {} } }
+        button_6_hold:    { name: "Scene 6: hold action",     default: [], selector: { action: {} } }
+        button_6_release: { name: "Scene 6: release action",  default: [], selector: { action: {} } }
+ 
+mode: parallel
+max_exceeded: silent
+ 
+variables:
+  # ZEN35 config params (Z-Wave JS device DB): LED mode 2-5 and LED color 7-10 for buttons 1-4.
+  # LED mode values: 2 = always off, 3 = always on.
+  const_led_mode_always_off: 2
+  const_led_mode_always_on: 3
+  led_params:
+    "Scene 001": { mode: 2, color: 7 }
+    "Scene 002": { mode: 3, color: 8 }
+    "Scene 003": { mode: 4, color: 9 }
+    "Scene 004": { mode: 5, color: 10 }
+  on_color: !input on_color
+  off_color: !input off_color
+  lights:
+    "Scene 001": !input light_1
+    "Scene 002": !input light_2
+    "Scene 003": !input light_3
+    "Scene 004": !input light_4
+    "Scene 005": !input light_5
+    "Scene 006": !input light_6
+ 
+triggers:
+  - trigger: event
+    event_type: zwave_js_value_notification
+    event_data:
+      command_class_name: Central Scene
+      device_id: !input device_id
+ 
+  # bound light changed: resync LEDs
+  - { trigger: state, entity_id: !input light_1, to: null, id: led }
+  - { trigger: state, entity_id: !input light_2, to: null, id: led }
+  - { trigger: state, entity_id: !input light_3, to: null, id: led }
+  - { trigger: state, entity_id: !input light_4, to: null, id: led }
+ 
+  # initial sync
+  - { trigger: homeassistant, event: start, id: led }
+  - { trigger: event, event_type: automation_reloaded, id: led }
+ 
+actions:
+  - alias: "Sync button LEDs with their bound lights"
+    if:
+      - "{{ trigger.id == 'led' }}"
+    then:
+      - repeat:
+          for_each: "{{ led_params | list }}"
+          sequence:
+            - variables:
+                bound: "{{ lights.get(repeat.item, []) }}"
+                is_on: "{{ bound | select('is_state', 'on') | list | count > 0 }}"
+                color: "{{ (on_color if is_on else off_color) | int }}"
+                param: "{{ led_params[repeat.item] }}"
+            - if:
+                - "{{ bound | count > 0 }}"
+              then:
+                - if:
+                    - "{{ color >= 0 }}"
+                  then:
+                    - action: zwave_js.set_config_parameter
+                      target: { device_id: !input device_id }
+                      data: { parameter: "{{ param.color }}", value: "{{ color }}" }
+                - action: zwave_js.set_config_parameter
+                  target: { device_id: !input device_id }
+                  data:
+                    parameter: "{{ param.mode }}"
+                    value: "{{ const_led_mode_always_off if color < 0 else const_led_mode_always_on }}"
+      - stop: LEDs synced
+ 
+  - variables:
+      # use the scene number, not the label (Z-Wave JS renamed labels to "Button N")
+      scene: "Scene {{ trigger.event.data.property_key }}"
+      press: "{{ trigger.event.data.value }}"
+      targets: "{{ lights.get(scene, []) }}"
+ 
+  # single press: toggle the bound lights as a group
+  - if:
+      - "{{ press == 'KeyPressed' and targets | count > 0 }}"
+    then:
+      - if:
+          - "{{ targets | select('is_state', 'on') | list | count > 0 }}"
+        then:
+          - action: homeassistant.turn_off
+            target: { entity_id: "{{ targets }}" }
+        else:
+          - action: homeassistant.turn_on
+            target: { entity_id: "{{ targets }}" }
+ 
+  - choose:
+      - conditions: "{{ scene == 'Scene 001' }}"
+        sequence:
+          - choose:
+              - { conditions: "{{ press == 'KeyPressed' }}",   sequence: !input button_1_1x }
+              - { conditions: "{{ press == 'KeyPressed2x' }}", sequence: !input button_1_2x }
+              - { conditions: "{{ press == 'KeyPressed3x' }}", sequence: !input button_1_3x }
+              - { conditions: "{{ press == 'KeyHeldDown' }}",  sequence: !input button_1_hold }
+              - { conditions: "{{ press == 'KeyReleased' }}",  sequence: !input button_1_release }
+ 
+      - conditions: "{{ scene == 'Scene 002' }}"
+        sequence:
+          - choose:
+              - { conditions: "{{ press == 'KeyPressed' }}",   sequence: !input button_2_1x }
+              - { conditions: "{{ press == 'KeyPressed2x' }}", sequence: !input button_2_2x }
+              - { conditions: "{{ press == 'KeyPressed3x' }}", sequence: !input button_2_3x }
+              - { conditions: "{{ press == 'KeyHeldDown' }}",  sequence: !input button_2_hold }
+              - { conditions: "{{ press == 'KeyReleased' }}",  sequence: !input button_2_release }
+ 
+      - conditions: "{{ scene == 'Scene 003' }}"
+        sequence:
+          - choose:
+              - { conditions: "{{ press == 'KeyPressed' }}",   sequence: !input button_3_1x }
+              - { conditions: "{{ press == 'KeyPressed2x' }}", sequence: !input button_3_2x }
+              - { conditions: "{{ press == 'KeyPressed3x' }}", sequence: !input button_3_3x }
+              - { conditions: "{{ press == 'KeyHeldDown' }}",  sequence: !input button_3_hold }
+              - { conditions: "{{ press == 'KeyReleased' }}",  sequence: !input button_3_release }
+ 
+      - conditions: "{{ scene == 'Scene 004' }}"
+        sequence:
+          - choose:
+              - { conditions: "{{ press == 'KeyPressed' }}",   sequence: !input button_4_1x }
+              - { conditions: "{{ press == 'KeyPressed2x' }}", sequence: !input button_4_2x }
+              - { conditions: "{{ press == 'KeyPressed3x' }}", sequence: !input button_4_3x }
+              - { conditions: "{{ press == 'KeyHeldDown' }}",  sequence: !input button_4_hold }
+              - { conditions: "{{ press == 'KeyReleased' }}",  sequence: !input button_4_release }
+ 
+      - conditions: "{{ scene == 'Scene 005' }}"
+        sequence:
+          - choose:
+              - { conditions: "{{ press == 'KeyPressed' }}",   sequence: !input button_5_1x }
+              - { conditions: "{{ press == 'KeyPressed2x' }}", sequence: !input button_5_2x }
+              - { conditions: "{{ press == 'KeyPressed3x' }}", sequence: !input button_5_3x }
+              - { conditions: "{{ press == 'KeyHeldDown' }}",  sequence: !input button_5_hold }
+              - { conditions: "{{ press == 'KeyReleased' }}",  sequence: !input button_5_release }
+ 
+      - conditions: "{{ scene == 'Scene 006' }}"
+        sequence:
+          - choose:
+              - { conditions: "{{ press == 'KeyPressed' }}",   sequence: !input button_6_1x }
+              - { conditions: "{{ press == 'KeyPressed2x' }}", sequence: !input button_6_2x }
+              - { conditions: "{{ press == 'KeyPressed3x' }}", sequence: !input button_6_3x }
+              - { conditions: "{{ press == 'KeyHeldDown' }}",  sequence: !input button_6_hold }
+              - { conditions: "{{ press == 'KeyReleased' }}",  sequence: !input button_6_release }
+ 
