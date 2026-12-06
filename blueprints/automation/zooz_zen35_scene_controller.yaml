@@ -179,10 +179,19 @@ triggers:
   - { trigger: event, event_type: automation_reloaded, id: led }
  
 actions:
+  - alias: "Skip lights going unavailable (shutdown or Z-Wave restart)"
+    condition: template
+    value_template: "{{ trigger.platform != 'state' or trigger.to_state is none or trigger.to_state.state not in ['unavailable', 'unknown'] }}"
   - alias: "Sync button LEDs with their bound lights"
     if:
       - "{{ trigger.id == 'led' }}"
     then:
+      - variables:
+          zen_device: !input device_id
+      - alias: "Wait for the Z-Wave JS driver after a restart"
+        wait_template: "{{ device_entities(zen_device) | select('has_value') | list | count > 0 }}"
+        timeout: "00:05:00"
+        continue_on_timeout: false
       - repeat:
           for_each: "{{ led_params | list }}"
           sequence:
