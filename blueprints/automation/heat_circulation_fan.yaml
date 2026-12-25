@@ -1,0 +1,246 @@
+# Runs the HVAC fan in a circulation mode while one room is warmer than the rest of the house,
+# and returns it to its normal mode once the room cools down or the house evens out.
+#
+# Turns the fan on when all of these hold:
+#   - the warm room sensor is above "Room temperature: on" for the delay
+#   - the spread sensor is above "Spread: on" (skipped when no spread sensor is set)
+#   - the thermostat is in one of the allowed HVAC modes
+#   - the fan is in the "Normal fan mode"
+# Turns the fan back when it is in the "Circulation fan mode" and any of these hold:
+#   - the warm room sensor is below "Room temperature: off" for the delay
+#   - the spread sensor is below "Spread: off" for the delay
+#   - the thermostat leaves the allowed HVAC modes
+#   - the enabled helper is turned off
+# A fan mode set by hand (anything other than the two modes above) is left alone.
+
+blueprint:
+  name: Heat Circulation Fan
+  description: >
+    Switches a thermostat's fan to a circulation mode while a room (for example one with a
+    fireplace) is warmer than the rest of the house, and switches it back afterwards.
+  domain: automation
+  homeassistant:
+    min_version: "2024.10.0"
+  author: "XtremeOwnage (https://static.xtremeownage.com)"
+  source_url: https://github.com/XtremeOwnageDotCom/ha-blueprints/blob/main/blueprints/automation/heat_circulation_fan.yaml
+
+  input:
+    devices:
+      name: Devices
+      input:
+        climate_entity:
+          name: Thermostat
+          selector:
+            entity:
+              filter:
+                domain: climate
+        room_sensor:
+          name: Warm room temperature sensor
+          description: The sensor in the room that gets warm, such as the room with the fireplace.
+          selector:
+            entity:
+              filter:
+                domain: sensor
+                device_class: temperature
+        spread_sensor:
+          name: Temperature spread sensor (optional)
+          description: >
+            A sensor whose value is the difference between the warmest and coldest rooms, such as
+            a Min/Max helper of type "range". Leave empty to use only the warm room temperature.
+          default:
+          selector:
+            entity:
+              filter:
+                domain: sensor
+
+    thresholds:
+      name: Thresholds
+      input:
+        room_on:
+          name: "Room temperature: on"
+          description: Fan circulation starts when the warm room is above this.
+          default: 72
+          selector:
+            number:
+              min: 50
+              max: 100
+              step: 0.5
+              unit_of_measurement: "°"
+              mode: box
+        room_off:
+          name: "Room temperature: off"
+          description: Fan circulation stops when the warm room is below this. Keep it below the on value.
+          default: 70
+          selector:
+            number:
+              min: 50
+              max: 100
+              step: 0.5
+              unit_of_measurement: "°"
+              mode: box
+        spread_on:
+          name: "Spread: on"
+          description: Fan circulation starts only when the spread is above this.
+          default: 8
+          selector:
+            number:
+              min: 0
+              max: 40
+              step: 0.5
+              unit_of_measurement: "°"
+              mode: box
+        spread_off:
+          name: "Spread: off"
+          description: Fan circulation stops when the spread is below this. Keep it below the on value.
+          default: 5
+          selector:
+            number:
+              min: 0
+              max: 40
+              step: 0.5
+              unit_of_measurement: "°"
+              mode: box
+        delay:
+          name: Delay
+          description: How long a temperature must stay past a threshold before the fan changes.
+          default:
+            minutes: 5
+          selector:
+            duration:
+
+    fan:
+      name: Fan and thermostat
+      input:
+        fan_mode_on:
+          name: Circulation fan mode
+          description: Fan mode used while circulating, as the thermostat names it.
+          default: Circulation
+          selector:
+            text:
+        fan_mode_off:
+          name: Normal fan mode
+          description: Fan mode used otherwise, as the thermostat names it.
+          default: Auto low
+          selector:
+            text:
+        hvac_modes:
+          name: Allowed HVAC modes
+          description: The fan is only switched to circulation while the thermostat is in one of these.
+          default:
+            - heat
+          selector:
+            select:
+              multiple: true
+              options:
+                - heat
+                - heat_cool
+                - auto
+                - cool
+                - fan_only
+                - "off"
+        enabled_helper:
+          name: Enabled helper (optional)
+          description: >
+            When set, the automation only switches the fan to circulation while this helper is on.
+            Turning it off returns the fan to the normal mode.
+          default:
+          selector:
+            entity:
+              filter:
+                domain: input_boolean
+
+mode: queued
+max_exceeded: silent
+
+trigger_variables:
+  spread_sensor: !input spread_sensor
+  spread_on: !input spread_on
+  spread_off: !input spread_off
+  enabled_helper: !input enabled_helper
+
+triggers:
+  - trigger: numeric_state
+    entity_id: !input room_sensor
+    above: !input room_on
+    for: !input delay
+    id: room_hot
+  - trigger: numeric_state
+    entity_id: !input room_sensor
+    below: !input room_off
+    for: !input delay
+    id: room_cool
+  - trigger: template
+    value_template: >
+      {{ spread_sensor is not none and spread_sensor != ''
+         and states(spread_sensor) | is_number
+         and states(spread_sensor) | float > spread_on }}
+    for: !input delay
+    id: spread_high
+  - trigger: template
+    value_template: >
+      {{ spread_sensor is not none and spread_sensor != ''
+         and states(spread_sensor) | is_number
+         and states(spread_sensor) | float < spread_off }}
+    for: !input delay
+    id: spread_low
+  - trigger: state
+    entity_id: !input climate_entity
+    to: ~
+    id: climate_changed
+  - trigger: template
+    value_template: "{{ enabled_helper is not none and enabled_helper != '' and is_state(enabled_helper, 'off') }}"
+    id: disabled
+  - trigger: template
+    value_template: "{{ enabled_helper is not none and enabled_helper != '' and is_state(enabled_helper, 'on') }}"
+    id: enabled
+  - trigger: homeassistant
+    event: start
+    id: start
+
+variables:
+  climate_entity: !input climate_entity
+  room_sensor: !input room_sensor
+  room_on: !input room_on
+  room_off: !input room_off
+  spread_on: !input spread_on
+  spread_off: !input spread_off
+  fan_mode_on: !input fan_mode_on
+  fan_mode_off: !input fan_mode_off
+  hvac_modes: !input hvac_modes
+  has_spread: "{{ spread_sensor is not none and spread_sensor != '' }}"
+  room_temp: "{{ states(room_sensor) | float(none) }}"
+  spread: "{{ states(spread_sensor) | float(none) if has_spread else none }}"
+  fan_mode: "{{ state_attr(climate_entity, 'fan_mode') }}"
+  hvac_ok: "{{ states(climate_entity) in hvac_modes }}"
+  is_enabled: "{{ enabled_helper is none or enabled_helper == '' or is_state(enabled_helper, 'on') }}"
+  want_on: >
+    {{ is_enabled and hvac_ok
+       and room_temp is not none and room_temp > room_on
+       and (not has_spread or (spread is not none and spread > spread_on)) }}
+  want_off: >
+    {{ not is_enabled or not hvac_ok
+       or (room_temp is not none and room_temp < room_off)
+       or (has_spread and spread is not none and spread < spread_off) }}
+
+actions:
+  - choose:
+      - alias: Start circulation
+        conditions:
+          - condition: template
+            value_template: "{{ want_on and fan_mode == fan_mode_off }}"
+        sequence:
+          - action: climate.set_fan_mode
+            target:
+              entity_id: !input climate_entity
+            data:
+              fan_mode: !input fan_mode_on
+      - alias: Stop circulation
+        conditions:
+          - condition: template
+            value_template: "{{ want_off and fan_mode == fan_mode_on }}"
+        sequence:
+          - action: climate.set_fan_mode
+            target:
+              entity_id: !input climate_entity
+            data:
+              fan_mode: !input fan_mode_off
